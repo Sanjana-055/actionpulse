@@ -1,0 +1,1039 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ActionPulse — Meeting Notes Extractor</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Lora:ital,wght@0,400;0,500;0,600;1,400;1,500&family=Karla:ital,wght@0,300;0,400;0,500;1,300;1,400&family=JetBrains+Mono:wght@300;400&display=swap" rel="stylesheet" />
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --paper:    #f5f0e8;
+      --paper2:   #ede8dd;
+      --paper3:   #e4ddd0;
+      --ink:      #2c2416;
+      --ink2:     #5a4f3c;
+      --ink3:     #8c7d66;
+      --rule:     #d6cebf;
+      --rule2:    #c8bfaf;
+      --red:      #b84040;
+      --amber:    #c47d1a;
+      --green:    #3a6b3a;
+      --blue:     #2f5778;
+      --shadow:   rgba(44,36,22,.08);
+    }
+
+    html { scroll-behavior: smooth; }
+
+    body {
+      font-family: 'Karla', sans-serif;
+      background: var(--paper);
+      color: var(--ink);
+      min-height: 100vh;
+      background-image:
+        repeating-linear-gradient(
+          transparent,
+          transparent 27px,
+          rgba(166,152,130,.13) 27px,
+          rgba(166,152,130,.13) 28px
+        );
+      background-attachment: fixed;
+    }
+
+    /* ── HEADER ── */
+    header {
+      background: var(--paper2);
+      border-bottom: 2px solid var(--rule2);
+      padding: 0 48px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      height: 64px;
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      box-shadow: 0 2px 12px var(--shadow);
+    }
+
+    .logo {
+      font-family: 'Lora', serif;
+      font-size: 1.35rem;
+      font-weight: 600;
+      color: var(--ink);
+      letter-spacing: -.01em;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .logo-mark {
+      width: 28px; height: 28px;
+      background: var(--ink);
+      border-radius: 4px;
+      display: flex; align-items: center; justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .header-right { display: flex; align-items: center; gap: 16px; }
+
+    .version-tag {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: .68rem;
+      color: var(--ink3);
+      padding: 3px 9px;
+      border: 1px solid var(--rule2);
+      border-radius: 3px;
+      background: var(--paper);
+    }
+
+    .status-pill {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: .78rem;
+      color: var(--green);
+      font-weight: 500;
+    }
+
+    .status-dot {
+      width: 7px; height: 7px;
+      background: var(--green);
+      border-radius: 50%;
+    }
+
+    /* ── HERO ── */
+    .hero {
+      max-width: 620px;
+      margin: 0 auto;
+      padding: 56px 40px 44px;
+      text-align: center;
+    }
+
+    .hero-eyebrow {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: .7rem;
+      letter-spacing: .12em;
+      text-transform: uppercase;
+      color: var(--ink3);
+      margin-bottom: 16px;
+    }
+
+    h1 {
+      font-family: 'Lora', serif;
+      font-size: clamp(2rem, 4vw, 3rem);
+      font-weight: 600;
+      line-height: 1.15;
+      color: var(--ink);
+      margin-bottom: 16px;
+    }
+
+    h1 em { font-style: italic; color: var(--blue); }
+
+    .hero-sub {
+      font-size: 1rem;
+      line-height: 1.7;
+      color: var(--ink2);
+      font-weight: 300;
+    }
+
+    /* ── DIVIDER ── */
+    .divider {
+      max-width: 1180px;
+      margin: 0 auto;
+      padding: 0 40px;
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      margin-bottom: 32px;
+    }
+
+    .divider-line { flex: 1; height: 1px; background: var(--rule); }
+    .divider-label {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: .66rem;
+      letter-spacing: .1em;
+      text-transform: uppercase;
+      color: var(--ink3);
+      white-space: nowrap;
+    }
+
+    /* ── MAIN LAYOUT ── */
+    .container {
+      max-width: 1180px;
+      margin: 0 auto;
+      padding: 0 40px 80px;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 28px;
+      align-items: start;
+    }
+
+    @media (max-width: 880px) {
+      .container { grid-template-columns: 1fr; padding: 0 20px 60px; }
+      header { padding: 0 20px; }
+      .hero { padding: 40px 20px 32px; }
+      .divider { padding: 0 20px; }
+    }
+
+    /* ── CARD ── */
+    .card {
+      background: white;
+      border: 1px solid var(--rule);
+      border-radius: 6px;
+      overflow: hidden;
+      box-shadow: 0 1px 4px var(--shadow), 0 4px 16px var(--shadow);
+    }
+
+    .card-header {
+      background: var(--paper2);
+      padding: 14px 20px;
+      border-bottom: 1px solid var(--rule);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .card-title {
+      font-family: 'Lora', serif;
+      font-size: .88rem;
+      font-weight: 500;
+      color: var(--ink2);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .card-title svg { opacity: .6; flex-shrink: 0; }
+
+    .card-badge {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: .65rem;
+      color: var(--ink3);
+      background: var(--paper);
+      border: 1px solid var(--rule2);
+      padding: 2px 8px;
+      border-radius: 3px;
+    }
+
+    .card-body { padding: 22px; }
+
+    /* ── UPLOAD ZONE ── */
+    .upload-zone {
+      border: 1.5px dashed var(--rule2);
+      border-radius: 4px;
+      padding: 28px 20px;
+      text-align: center;
+      cursor: pointer;
+      transition: all .2s;
+      position: relative;
+      margin-bottom: 18px;
+      background: var(--paper);
+    }
+
+    .upload-zone:hover, .upload-zone.drag-over {
+      border-color: var(--blue);
+      background: rgba(47,87,120,.04);
+    }
+
+    .upload-zone input[type="file"] {
+      position: absolute; inset: 0; opacity: 0; cursor: pointer; width: 100%; height: 100%;
+    }
+
+    .upload-icon-wrap {
+      width: 44px; height: 44px;
+      border: 1.5px solid var(--rule2);
+      border-radius: 50%;
+      background: white;
+      display: flex; align-items: center; justify-content: center;
+      margin: 0 auto 12px;
+    }
+
+    .upload-title {
+      font-family: 'Lora', serif;
+      font-size: .92rem;
+      font-weight: 500;
+      color: var(--ink);
+      margin-bottom: 4px;
+    }
+
+    .upload-sub { font-size: .78rem; color: var(--ink3); }
+
+    .file-types {
+      display: flex; gap: 6px; justify-content: center;
+      margin-top: 12px; flex-wrap: wrap;
+    }
+
+    .file-tag {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: .62rem;
+      padding: 2px 7px;
+      border-radius: 2px;
+      background: var(--paper2);
+      border: 1px solid var(--rule);
+      color: var(--ink3);
+      letter-spacing: .04em;
+    }
+
+    /* ── OR SEPARATOR ── */
+    .or-sep {
+      display: flex; align-items: center; gap: 12px; margin-bottom: 16px;
+    }
+    .or-sep-line { flex: 1; height: 1px; background: var(--rule); }
+    .or-sep-text { font-size: .72rem; color: var(--ink3); font-style: italic; }
+
+    /* ── TEXTAREA ── */
+    textarea {
+      width: 100%;
+      background: var(--paper);
+      border: 1px solid var(--rule);
+      border-radius: 4px;
+      color: var(--ink);
+      font-family: 'JetBrains Mono', monospace;
+      font-size: .78rem;
+      font-weight: 300;
+      line-height: 1.8;
+      padding: 14px 16px;
+      resize: vertical;
+      min-height: 190px;
+      transition: border-color .2s;
+      outline: none;
+    }
+
+    textarea:focus { border-color: var(--blue); background: white; }
+    textarea::placeholder { color: var(--ink3); font-style: italic; }
+
+    /* ── SETTINGS ── */
+    .settings-row {
+      display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 14px;
+    }
+
+    .field label {
+      display: block;
+      font-size: .7rem;
+      font-weight: 500;
+      color: var(--ink3);
+      margin-bottom: 5px;
+      letter-spacing: .05em;
+      text-transform: uppercase;
+      font-family: 'JetBrains Mono', monospace;
+    }
+
+    .field select, .field input[type="text"] {
+      width: 100%;
+      background: var(--paper);
+      border: 1px solid var(--rule);
+      color: var(--ink);
+      padding: 8px 12px;
+      border-radius: 4px;
+      font-size: .82rem;
+      font-family: 'Karla', sans-serif;
+      outline: none;
+      appearance: none;
+      transition: border-color .2s;
+    }
+
+    .field select:focus, .field input:focus {
+      border-color: var(--blue); background: white;
+    }
+
+    /* ── BUTTON ── */
+    .btn-primary {
+      width: 100%;
+      margin-top: 18px;
+      padding: 13px;
+      background: var(--ink);
+      color: var(--paper);
+      border: none;
+      border-radius: 4px;
+      font-family: 'Lora', serif;
+      font-size: .92rem;
+      font-weight: 500;
+      cursor: pointer;
+      transition: all .18s;
+      letter-spacing: .01em;
+    }
+
+    .btn-primary:hover { background: var(--ink2); }
+    .btn-primary:active { transform: translateY(1px); }
+    .btn-primary:disabled { opacity: .5; cursor: not-allowed; transform: none; }
+
+    .btn-primary .spinner {
+      display: none;
+      width: 15px; height: 15px;
+      border: 2px solid rgba(245,240,232,.3);
+      border-top-color: var(--paper);
+      border-radius: 50%;
+      animation: spin .7s linear infinite;
+      margin: 0 auto;
+    }
+
+    .btn-primary.loading span { display: none; }
+    .btn-primary.loading .spinner { display: block; }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    /* ── FILE STATUS ── */
+    .file-status {
+      display: none;
+      align-items: center;
+      gap: 8px;
+      padding: 8px 12px;
+      background: rgba(47,87,120,.05);
+      border: 1px solid rgba(47,87,120,.2);
+      border-radius: 4px;
+      margin-bottom: 14px;
+      font-size: .76rem;
+      font-family: 'JetBrains Mono', monospace;
+    }
+    .file-status.show { display: flex; }
+    .file-status-name { flex: 1; color: var(--blue); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .remove-file {
+      background: none; border: none; color: var(--ink3); cursor: pointer;
+      line-height: 0; padding: 2px; transition: color .15s;
+    }
+    .remove-file:hover { color: var(--red); }
+
+    /* ── RESULTS ── */
+    #results-panel { display: none; }
+
+    .stats-row {
+      display: grid; grid-template-columns: repeat(3, 1fr);
+      gap: 10px; margin-bottom: 18px;
+    }
+
+    .stat-card {
+      background: var(--paper);
+      border: 1px solid var(--rule);
+      border-radius: 4px;
+      padding: 12px 14px;
+      text-align: center;
+    }
+
+    .stat-num {
+      font-family: 'Lora', serif;
+      font-size: 1.7rem;
+      font-weight: 600;
+      line-height: 1;
+      margin-bottom: 3px;
+    }
+
+    .stat-label {
+      font-size: .67rem;
+      color: var(--ink3);
+      font-family: 'JetBrains Mono', monospace;
+      letter-spacing: .04em;
+      text-transform: uppercase;
+    }
+
+    /* ── ACTION CARDS ── */
+    .action-list { display: flex; flex-direction: column; gap: 10px; }
+
+    .action-card {
+      background: white;
+      border: 1px solid var(--rule);
+      border-left: 3px solid var(--rule2);
+      border-radius: 4px;
+      padding: 15px 16px;
+      transition: box-shadow .15s;
+      animation: fadeUp .25s ease both;
+    }
+
+    .action-card:hover { box-shadow: 0 2px 10px var(--shadow); }
+    .action-card.priority-high { border-left-color: var(--red); }
+    .action-card.priority-med  { border-left-color: var(--amber); }
+    .action-card.priority-low  { border-left-color: var(--green); }
+
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translateY(6px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+
+    .action-top {
+      display: flex; align-items: flex-start;
+      justify-content: space-between; gap: 12px; margin-bottom: 10px;
+    }
+
+    .action-task {
+      font-size: .88rem; line-height: 1.55;
+      color: var(--ink); flex: 1; font-weight: 400;
+    }
+
+    .priority-tag {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: .6rem;
+      padding: 2px 7px;
+      border-radius: 2px;
+      white-space: nowrap;
+      flex-shrink: 0;
+      letter-spacing: .06em;
+      text-transform: uppercase;
+      margin-top: 2px;
+    }
+
+    .priority-tag.high { background: rgba(184,64,64,.1); color: var(--red); border: 1px solid rgba(184,64,64,.2); }
+    .priority-tag.med  { background: rgba(196,125,26,.1); color: var(--amber); border: 1px solid rgba(196,125,26,.2); }
+    .priority-tag.low  { background: rgba(58,107,58,.1); color: var(--green); border: 1px solid rgba(58,107,58,.2); }
+
+    .action-meta { display: flex; gap: 14px; flex-wrap: wrap; }
+
+    .meta-item {
+      display: flex; align-items: center; gap: 5px;
+      font-size: .73rem; font-family: 'Karla', sans-serif; color: var(--ink3);
+    }
+    .meta-item svg { opacity: .7; flex-shrink: 0; }
+    .meta-item.assignee { color: var(--blue); }
+    .meta-item.deadline { color: var(--amber); }
+
+    .action-check {
+      display: flex; align-items: center; gap: 8px; margin-bottom: 8px;
+    }
+    .action-check input[type="checkbox"] {
+      width: 14px; height: 14px; accent-color: var(--green); cursor: pointer;
+    }
+    .action-check label {
+      font-size: .7rem; color: var(--ink3); cursor: pointer;
+      font-family: 'JetBrains Mono', monospace;
+    }
+
+    .action-card.done { opacity: .5; }
+    .action-card.done .action-task { text-decoration: line-through; color: var(--ink3); }
+
+    .action-notes {
+      margin-top: 8px;
+      font-size: .75rem;
+      color: var(--ink3);
+      font-style: italic;
+      line-height: 1.5;
+      font-family: 'Lora', serif;
+      border-top: 1px solid var(--rule);
+      padding-top: 8px;
+    }
+
+    /* ── EXPORT BAR ── */
+    .export-bar { display: flex; gap: 8px; margin-top: 18px; flex-wrap: wrap; }
+
+    .btn-outline {
+      flex: 1;
+      padding: 8px 10px;
+      border: 1px solid var(--rule2);
+      background: var(--paper);
+      color: var(--ink2);
+      border-radius: 4px;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: .68rem;
+      letter-spacing: .06em;
+      text-transform: uppercase;
+      cursor: pointer;
+      transition: all .15s;
+      display: flex; align-items: center; justify-content: center; gap: 5px;
+    }
+
+    .btn-outline:hover { border-color: var(--ink2); color: var(--ink); background: var(--paper2); }
+
+    /* ── EMPTY STATE ── */
+    .empty-state { text-align: center; padding: 52px 20px; color: var(--ink3); }
+    .empty-state .empty-icon {
+      width: 56px; height: 56px;
+      border: 1.5px solid var(--rule2);
+      border-radius: 50%;
+      display: flex; align-items: center; justify-content: center;
+      margin: 0 auto 16px; opacity: .5;
+    }
+    .empty-state p { font-size: .88rem; line-height: 1.6; font-family: 'Lora', serif; font-style: italic; }
+
+    /* ── SCROLL ── */
+    .results-scroll { max-height: 540px; overflow-y: auto; padding-right: 2px; }
+    .results-scroll::-webkit-scrollbar { width: 5px; }
+    .results-scroll::-webkit-scrollbar-track { background: var(--paper); }
+    .results-scroll::-webkit-scrollbar-thumb { background: var(--rule2); border-radius: 2px; }
+
+    /* ── TOAST ── */
+    .toast {
+      position: fixed; bottom: 28px; right: 28px;
+      background: var(--ink); color: var(--paper);
+      border-radius: 4px; padding: 11px 16px;
+      font-size: .8rem; font-family: 'Karla', sans-serif;
+      display: flex; align-items: center; gap: 8px;
+      transform: translateY(60px); opacity: 0;
+      transition: all .25s; z-index: 1000;
+      box-shadow: 0 4px 20px rgba(44,36,22,.2);
+    }
+    .toast.show { transform: translateY(0); opacity: 1; }
+
+    /* ── FOOTER ── */
+    footer {
+      border-top: 1px solid var(--rule);
+      padding: 20px 48px;
+      display: flex; justify-content: space-between; align-items: center;
+      font-size: .73rem; color: var(--ink3);
+      font-family: 'Karla', sans-serif;
+      background: var(--paper2);
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <div class="logo">
+    <div class="logo-mark">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#f5f0e8" stroke-width="2">
+        <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
+        <polyline points="14 2 14 8 20 8"/>
+        <line x1="9" y1="13" x2="15" y2="13"/>
+        <line x1="9" y1="17" x2="13" y2="17"/>
+      </svg>
+    </div>
+    ActionPulse
+  </div>
+  <div class="header-right">
+    <div class="status-pill">
+      <div class="status-dot"></div>
+      Claude AI
+    </div>
+    <span class="version-tag">v1.0</span>
+  </div>
+</header>
+
+<div class="hero">
+  <p class="hero-eyebrow">Meeting Intelligence Tool</p>
+  <h1>From scattered notes<br>to <em>clear action items</em></h1>
+  <p class="hero-sub">Paste your meeting notes or upload a file — the AI pulls out every task, who owns it, and when it's due.</p>
+</div>
+
+<div class="divider">
+  <div class="divider-line"></div>
+  <span class="divider-label">Workspace</span>
+  <div class="divider-line"></div>
+</div>
+
+<div class="container">
+
+  <!-- INPUT -->
+  <div class="card">
+    <div class="card-header">
+      <span class="card-title">
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
+          <polyline points="14 2 14 8 20 8"/>
+        </svg>
+        Meeting Notes
+      </span>
+    </div>
+    <div class="card-body">
+
+      <div class="upload-zone" id="uploadZone">
+        <input type="file" id="fileInput" accept=".txt,.md,.docx,.pdf" />
+        <div class="upload-icon-wrap">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#8c7d66" stroke-width="1.5">
+            <polyline points="16 16 12 12 8 16"/>
+            <line x1="12" y1="12" x2="12" y2="21"/>
+            <path d="M20.39 18.39A5 5 0 0 0 18 9h-1.26A8 8 0 1 0 3 16.3"/>
+          </svg>
+        </div>
+        <div class="upload-title">Upload your meeting notes</div>
+        <div class="upload-sub">Drag and drop, or click to browse</div>
+        <div class="file-types">
+          <span class="file-tag">.TXT</span>
+          <span class="file-tag">.MD</span>
+          <span class="file-tag">.DOCX</span>
+          <span class="file-tag">.PDF</span>
+        </div>
+      </div>
+
+      <div class="file-status" id="fileStatus">
+        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
+        </svg>
+        <span class="file-status-name" id="fileName"></span>
+        <button class="remove-file" onclick="removeFile()">
+          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/>
+          </svg>
+        </button>
+      </div>
+
+      <div class="or-sep">
+        <div class="or-sep-line"></div>
+        <span class="or-sep-text">or paste directly</span>
+        <div class="or-sep-line"></div>
+      </div>
+
+      <textarea id="notesInput" placeholder="Paste meeting notes here...
+
+Example:
+Sprint Planning — March 15
+Alice will redesign the login page by Friday.
+Bob needs to fix the auth bug ASAP — blocking QA.
+Sarah to schedule user interviews before end of month."></textarea>
+
+      <div class="settings-row">
+        <div class="field">
+          <label>Output Format</label>
+          <select id="outputFormat">
+            <option value="detailed">Detailed Cards</option>
+            <option value="compact">Compact List</option>
+          </select>
+        </div>
+        <div class="field">
+          <label>Priority Mode</label>
+          <select id="priorityMode">
+            <option value="auto">Auto-detect</option>
+            <option value="urgency">By Urgency</option>
+            <option value="deadline">By Deadline</option>
+          </select>
+        </div>
+        <div class="field" style="grid-column:1/-1">
+          <label>Context (optional)</label>
+          <input type="text" id="contextInput" placeholder="e.g. Sprint 12, Q2 Planning, Engineering Team" />
+        </div>
+      </div>
+
+      <button class="btn-primary" id="extractBtn" onclick="extractActions()">
+        <span>Extract Action Items</span>
+        <div class="spinner"></div>
+      </button>
+
+    </div>
+  </div>
+
+  <!-- RESULTS -->
+  <div class="card" id="results-panel">
+    <div class="card-header">
+      <span class="card-title">
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <polyline points="9 11 12 14 22 4"/>
+          <path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/>
+        </svg>
+        Action Items
+      </span>
+      <span class="card-badge" id="itemCount">0 items</span>
+    </div>
+    <div class="card-body">
+      <div class="stats-row" id="statsRow"></div>
+      <div class="results-scroll">
+        <div class="action-list" id="actionList"></div>
+      </div>
+      <div class="export-bar">
+        <button class="btn-outline" onclick="exportCSV()">
+          <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+            <polyline points="7 10 12 15 17 10"/>
+            <line x1="12" y1="15" x2="12" y2="3"/>
+          </svg>
+          CSV
+        </button>
+        <button class="btn-outline" onclick="exportJSON()">
+          <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+            <polyline points="7 10 12 15 17 10"/>
+            <line x1="12" y1="15" x2="12" y2="3"/>
+          </svg>
+          JSON
+        </button>
+        <button class="btn-outline" onclick="exportMarkdown()">
+          <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+            <polyline points="7 10 12 15 17 10"/>
+            <line x1="12" y1="15" x2="12" y2="3"/>
+          </svg>
+          Markdown
+        </button>
+        <button class="btn-outline" onclick="copyAll()">
+          <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <rect x="9" y="9" width="13" height="13" rx="2" ry="2"/>
+            <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>
+          </svg>
+          Copy
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- EMPTY PLACEHOLDER -->
+  <div class="card" id="empty-panel">
+    <div class="card-header">
+      <span class="card-title">
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <polyline points="9 11 12 14 22 4"/>
+        </svg>
+        Action Items
+      </span>
+    </div>
+    <div class="empty-state">
+      <div class="empty-icon">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+          <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
+          <line x1="9" y1="13" x2="15" y2="13"/>
+          <line x1="9" y1="17" x2="13" y2="17"/>
+        </svg>
+      </div>
+      <p>Paste your meeting notes on the left,<br>then click Extract to get started.</p>
+    </div>
+  </div>
+
+</div>
+
+<footer>
+  <span>ActionPulse — Meeting Intelligence</span>
+  <span>Open source &middot; Powered by Claude AI</span>
+</footer>
+
+<div class="toast" id="toast">
+  <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+    <polyline points="20 6 9 17 4 12"/>
+  </svg>
+  <span id="toastMsg">Done!</span>
+</div>
+
+<script>
+  let extractedData = [];
+
+  const fileInput  = document.getElementById('fileInput');
+  const uploadZone = document.getElementById('uploadZone');
+
+  uploadZone.addEventListener('dragover', e => { e.preventDefault(); uploadZone.classList.add('drag-over'); });
+  uploadZone.addEventListener('dragleave', () => uploadZone.classList.remove('drag-over'));
+  uploadZone.addEventListener('drop', e => {
+    e.preventDefault(); uploadZone.classList.remove('drag-over');
+    const file = e.dataTransfer.files[0];
+    if (file) handleFile(file);
+  });
+  fileInput.addEventListener('change', e => { if (e.target.files[0]) handleFile(e.target.files[0]); });
+
+  function handleFile(file) {
+    const reader = new FileReader();
+    reader.onload = e => {
+      document.getElementById('notesInput').value = e.target.result;
+      document.getElementById('fileName').textContent = file.name + ' (' + formatBytes(file.size) + ')';
+      document.getElementById('fileStatus').classList.add('show');
+    };
+    reader.readAsText(file);
+  }
+
+  function removeFile() {
+    fileInput.value = '';
+    document.getElementById('fileStatus').classList.remove('show');
+  }
+
+  function formatBytes(b) {
+    if (b < 1024) return b + ' B';
+    if (b < 1048576) return (b/1024).toFixed(1) + ' KB';
+    return (b/1048576).toFixed(1) + ' MB';
+  }
+
+  async function extractActions() {
+    const notes = document.getElementById('notesInput').value.trim();
+    if (!notes) { showToast('Please add meeting notes first.'); return; }
+
+    const btn = document.getElementById('extractBtn');
+    btn.classList.add('loading');
+    btn.disabled = true;
+
+    const priority = document.getElementById('priorityMode').value;
+    const context  = document.getElementById('contextInput').value;
+
+    const systemPrompt = `You are an expert meeting analyst. Extract ALL action items from meeting notes.
+
+Return ONLY a JSON array. Each item must have:
+- "task": clear, actionable description (string)
+- "assignee": person responsible, or "Unassigned" (string)
+- "deadline": specific date/timeframe or "No deadline" (string)
+- "priority": "high" | "medium" | "low"
+- "category": one of "Development", "Design", "Research", "Communication", "Management", "Review", "Other"
+- "notes": additional context (string, can be empty "")
+
+Priority (${priority === 'urgency' ? 'urgency-based' : priority === 'deadline' ? 'deadline-based' : 'auto-detect'}):
+- high: ASAP, urgent, critical, blocker, immediately, today
+- medium: this week, soon, by [date within 2 weeks]
+- low: eventually, when possible, no deadline
+
+${context ? `Context: ${context}` : ''}
+Output ONLY valid JSON array, no markdown, no explanation.`;
+
+    try {
+      const resp = await fetch('https://api.anthropic.com/v1/messages', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          model: 'claude-sonnet-4-20250514',
+          max_tokens: 1000,
+          system: systemPrompt,
+          messages: [{ role: 'user', content: `Extract action items:\n\n${notes}` }]
+        })
+      });
+
+      const data = await resp.json();
+      const raw  = data.content?.[0]?.text || '[]';
+      let parsed;
+      try { parsed = JSON.parse(raw.replace(/```json|```/g, '').trim()); }
+      catch { parsed = fallbackExtract(notes); }
+      extractedData = Array.isArray(parsed) ? parsed : [];
+      renderResults(extractedData);
+    } catch {
+      extractedData = fallbackExtract(notes);
+      renderResults(extractedData);
+    }
+
+    btn.classList.remove('loading');
+    btn.disabled = false;
+  }
+
+  function fallbackExtract(text) {
+    const lines = text.split('\n').filter(l => l.trim());
+    const items = [];
+    const actionVerbs = /\b(will|should|must|needs? to|has to|please|action:|todo:|task:)\b/i;
+    const deadlines   = /\b(by|before|due|deadline|until|on)\s+([^\n,\.]+)/i;
+    const names       = /\b([A-Z][a-z]+ [A-Z][a-z]+|[A-Z][a-z]{2,})\b/g;
+
+    lines.forEach(line => {
+      if (!actionVerbs.test(line)) return;
+      const task      = line.replace(/^[-*•]\s*/, '').trim();
+      const dl        = line.match(deadlines);
+      const nameMatch = [...line.matchAll(names)];
+      const urgent    = /asap|urgent|immediately|blocker|critical/i.test(line);
+      const medium    = /this week|soon|by (monday|tuesday|wednesday|thursday|friday)/i.test(line);
+      items.push({
+        task, assignee: nameMatch[0]?.[0] || 'Unassigned',
+        deadline: dl ? dl[2].trim() : 'No deadline',
+        priority: urgent ? 'high' : medium ? 'medium' : 'low',
+        category: detectCategory(line), notes: ''
+      });
+    });
+
+    return items.length ? items : [{
+      task: 'No action items found — try more structured notes or check API connection.',
+      assignee: 'Unassigned', deadline: 'No deadline',
+      priority: 'low', category: 'Other', notes: ''
+    }];
+  }
+
+  function detectCategory(line) {
+    if (/fix|bug|deploy|code|develop|api|backend|frontend/i.test(line)) return 'Development';
+    if (/design|ui|ux|mockup|wireframe|figma/i.test(line)) return 'Design';
+    if (/research|interview|survey|user test/i.test(line)) return 'Research';
+    if (/email|notify|message|call|meeting|slack/i.test(line)) return 'Communication';
+    if (/review|check|approve|audit|test/i.test(line)) return 'Review';
+    if (/plan|schedule|manage|roadmap|sprint/i.test(line)) return 'Management';
+    return 'Other';
+  }
+
+  function renderResults(items) {
+    document.getElementById('results-panel').style.display = 'block';
+    document.getElementById('empty-panel').style.display   = 'none';
+    document.getElementById('itemCount').textContent = items.length + ' item' + (items.length !== 1 ? 's' : '');
+
+    const high     = items.filter(i => i.priority === 'high').length;
+    const noDate   = items.filter(i => i.deadline === 'No deadline').length;
+    const assigned = items.filter(i => i.assignee !== 'Unassigned').length;
+
+    document.getElementById('statsRow').innerHTML = `
+      <div class="stat-card">
+        <div class="stat-num" style="color:var(--red)">${high}</div>
+        <div class="stat-label">High Priority</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-num" style="color:var(--blue)">${assigned}</div>
+        <div class="stat-label">Assigned</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-num" style="color:var(--green)">${items.length - noDate}</div>
+        <div class="stat-label">With Deadline</div>
+      </div>
+    `;
+
+    document.getElementById('actionList').innerHTML = items.map((item, i) => {
+      const pc     = item.priority === 'high' ? 'high' : item.priority === 'medium' ? 'med' : 'low';
+      const plabel = item.priority === 'medium' ? 'Medium' : item.priority.charAt(0).toUpperCase() + item.priority.slice(1);
+      return `
+        <div class="action-card priority-${pc}" id="card-${i}">
+          <div class="action-check">
+            <input type="checkbox" id="chk-${i}" onchange="toggleDone(${i})">
+            <label for="chk-${i}">Mark complete</label>
+          </div>
+          <div class="action-top">
+            <div class="action-task">${esc(item.task)}</div>
+            <span class="priority-tag ${pc}">${plabel}</span>
+          </div>
+          <div class="action-meta">
+            <span class="meta-item assignee">
+              <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+              ${esc(item.assignee)}
+            </span>
+            <span class="meta-item deadline">
+              <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+              ${esc(item.deadline)}
+            </span>
+            <span class="meta-item">
+              <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"/><line x1="7" y1="7" x2="7.01" y2="7"/></svg>
+              ${esc(item.category)}
+            </span>
+          </div>
+          ${item.notes ? `<div class="action-notes">${esc(item.notes)}</div>` : ''}
+        </div>`;
+    }).join('');
+
+    showToast(`${items.length} action item${items.length!==1?'s':''} extracted`);
+  }
+
+  function toggleDone(i) {
+    document.getElementById('card-'+i).classList.toggle('done');
+  }
+
+  function exportCSV() {
+    const rows = extractedData.map(i =>
+      [i.task, i.assignee, i.deadline, i.priority, i.category, i.notes]
+        .map(v => '"' + String(v).replace(/"/g,'""') + '"').join(',')
+    );
+    download('action-items.csv', ['Task,Assignee,Deadline,Priority,Category,Notes', ...rows].join('\n'), 'text/csv');
+    showToast('CSV downloaded');
+  }
+
+  function exportJSON() {
+    download('action-items.json', JSON.stringify(extractedData, null, 2), 'application/json');
+    showToast('JSON downloaded');
+  }
+
+  function exportMarkdown() {
+    const lines = ['# Action Items\n'];
+    extractedData.forEach((item, i) => {
+      lines.push(`## ${i+1}. ${item.task}`);
+      lines.push(`- **Assignee:** ${item.assignee}`);
+      lines.push(`- **Deadline:** ${item.deadline}`);
+      lines.push(`- **Priority:** ${item.priority}`);
+      lines.push(`- **Category:** ${item.category}`);
+      if (item.notes) lines.push(`- **Notes:** ${item.notes}`);
+      lines.push('');
+    });
+    download('action-items.md', lines.join('\n'), 'text/markdown');
+    showToast('Markdown downloaded');
+  }
+
+  function copyAll() {
+    const text = extractedData.map((item, i) =>
+      `${i+1}. ${item.task}\n   → ${item.assignee} | ${item.deadline} | ${item.priority}`
+    ).join('\n\n');
+    navigator.clipboard.writeText(text).then(() => showToast('Copied to clipboard'));
+  }
+
+  function download(name, content, type) {
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob([content], {type}));
+    a.download = name; a.click();
+  }
+
+  function esc(s) {
+    return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+  }
+
+  let toastTimer;
+  function showToast(msg) {
+    const t = document.getElementById('toast');
+    document.getElementById('toastMsg').textContent = msg;
+    t.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => t.classList.remove('show'), 2400);
+  }
+</script>
+</body>
+</html>

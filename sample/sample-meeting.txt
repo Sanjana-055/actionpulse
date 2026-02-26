@@ -1,0 +1,57 @@
+Sprint Planning — Q2 Week 3
+Date: March 15, 2025
+Attendees: Alice Chen, Bob Martinez, Sarah Kim, David Park
+Facilitator: Sarah Kim
+
+==================================================
+AGENDA RECAP
+==================================================
+
+1. Sprint review from last week
+2. Blockers and escalations
+3. New task assignments
+4. Upcoming deadlines
+
+==================================================
+DECISIONS
+==================================================
+
+- Team agreed to delay the v2.0 launch from April 1st to April 15th due to critical auth issues.
+- The new Figma design system will be adopted starting next sprint (Sprint 13).
+- Daily standups will move from 9:00 AM to 9:30 AM effective next Monday.
+
+==================================================
+ACTION ITEMS
+==================================================
+
+Engineering:
+- Bob needs to fix the API authentication bug ASAP — it is currently blocking the entire QA team.
+- Bob will send the revised sprint velocity report to stakeholders by tomorrow, Tuesday morning.
+- Alice and Bob to pair on the payment integration module this week, targeting completion by Thursday.
+
+Design:
+- Alice will complete the dashboard redesign mockups and share in Slack by Friday at EOD.
+- Alice should audit the current mobile navigation components and document issues by next Wednesday.
+
+Product:
+- Sarah to schedule 5 user interviews with power users before end of month.
+- Sarah needs to update the product roadmap in Notion to reflect the new launch timeline by next Monday.
+- David should review the new onboarding flow prototype and share written feedback by Wednesday EOD.
+
+Stakeholder Comms:
+- Team needs to notify John (who was absent today) about the revised v2.0 launch date. Sarah will handle this.
+- David to prepare the executive summary slide deck for the board meeting on March 22nd.
+
+==================================================
+OPEN QUESTIONS (no owner yet)
+==================================================
+
+- Need someone to investigate the performance regression in the search feature (response time doubled last week).
+- Pricing page copy needs a final review before launch — who owns this?
+
+==================================================
+NEXT MEETING
+==================================================
+
+Sprint Review — March 22, 2025, 2:00 PM
+All attendees to come prepared with their status updates.
